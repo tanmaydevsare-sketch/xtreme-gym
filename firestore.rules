@@ -1,0 +1,110 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function hasRole(roles) {
+      return signedIn() && userDoc().role in roles;
+    }
+
+    match /plans/{id} { allow read: if true; allow write: if hasRole(['admin']); }
+    match /coupons/{id} { allow read: if signedIn(); allow write: if hasRole(['admin']); }
+    match /taxes/{id} { allow read: if true; allow write: if hasRole(['admin']); }
+    match /paymentMethods/{id} { allow read: if true; allow write: if hasRole(['admin']); }
+    match /locations/{id} { allow read: if true; allow write: if hasRole(['admin']); }
+    match /classes/{id} { allow read: if true; allow write: if hasRole(['admin']); }
+    match /templates/{id} { allow read: if hasRole(['admin', 'staff']); allow write: if hasRole(['admin']); }
+    match /announcements/{id} { allow read: if true; allow write: if hasRole(['admin']); }
+    match /pages/{id} { allow read: if true; allow write: if hasRole(['admin']); }
+    match /blogs/{id} { allow read: if true; allow write: if hasRole(['admin']); }
+    match /notificationTemplates/{id} { allow read, write: if hasRole(['admin']); }
+    match /questionnaires/{id} { allow read: if signedIn(); allow write: if hasRole(['admin']); }
+    match /gateClouds/{id} { allow read, write: if hasRole(['admin']); }
+    match /groups/{id} { allow read: if hasRole(['admin', 'staff']); allow write: if hasRole(['admin']); }
+    match /settings/{id} { allow read: if true; allow write: if hasRole(['admin']); }
+
+    match /sessions/{id} {
+      allow read: if true;
+      allow create, delete: if hasRole(['admin']);
+      allow update: if hasRole(['admin', 'instructor']);
+    }
+
+    match /products/{id} {
+      allow read: if true;
+      allow write: if hasRole(['admin', 'pos']);
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || hasRole(['admin', 'staff', 'pos', 'instructor']));
+      allow create, update: if signedIn() && (request.auth.uid == userId || hasRole(['admin', 'staff']));
+      allow delete: if hasRole(['admin']);
+    }
+
+    match /bookings/{id} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || hasRole(['admin', 'staff', 'instructor']));
+      allow create: if signedIn() && (request.resource.data.userId == request.auth.uid || hasRole(['admin', 'staff']));
+      allow update: if signedIn() && (resource.data.userId == request.auth.uid || hasRole(['admin', 'instructor']));
+      allow delete: if hasRole(['admin']);
+    }
+
+    match /checkins/{id} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || hasRole(['admin', 'staff']));
+      allow create: if hasRole(['admin', 'staff', 'instructor']);
+    }
+
+    match /guestPasses/{id} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || hasRole(['admin', 'staff']));
+      allow create: if signedIn() && (request.resource.data.userId == request.auth.uid || hasRole(['admin']));
+      allow update, delete: if hasRole(['admin']);
+    }
+
+    match /orders/{id} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || hasRole(['admin', 'pos']));
+      allow create: if signedIn() && (request.resource.data.userId == request.auth.uid || hasRole(['admin', 'pos']));
+      allow update, delete: if hasRole(['admin']);
+    }
+
+    match /parqSubmissions/{id} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || hasRole(['admin', 'staff']));
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+    }
+
+    match /equipments/{id} { allow read: if signedIn(); allow write: if hasRole(['admin', 'instructor']); }
+    match /exercises/{id} { allow read: if signedIn(); allow write: if hasRole(['admin', 'instructor']); }
+    match /workoutPlans/{id} { allow read: if signedIn(); allow write: if hasRole(['admin', 'instructor']); }
+    match /dietMenus/{id} { allow read: if signedIn(); allow write: if hasRole(['admin', 'instructor']); }
+    match /workoutHistories/{id} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || hasRole(['admin', 'instructor']));
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+    }
+
+    match /badges/{id} { allow read: if signedIn(); allow write: if hasRole(['admin']); }
+    match /userBadges/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn();
+      allow delete: if hasRole(['admin']);
+    }
+    match /friendships/{id} {
+      allow read: if signedIn();
+      allow create, delete: if signedIn();
+    }
+
+    match /enquiries/{id} {
+      allow create: if true;
+      allow read, update: if signedIn() && (resource.data.userId == request.auth.uid || hasRole(['admin', 'staff']));
+      allow delete: if hasRole(['admin']);
+    }
+
+    match /tasks/{id} { allow read, write: if hasRole(['admin', 'staff', 'instructor']); }
+
+    match /feedbacks/{id} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if hasRole(['admin']);
+    }
+  }
+}
