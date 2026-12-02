@@ -141,12 +141,18 @@ export function renderAdminCommerce(container, user, section, nav) {
   }
 
   if (section === "products" || section === "orders") {
+    if (!db.hasPermission(user, "orders:manage") && !db.hasPermission(user, "products:manage") && !db.hasPermission(user, "products:view")) {
+      container.innerHTML = `<div class="card"><h2>Restricted</h2><p class="muted">Shop & inventory access requires product/order permissions.</p></div>`;
+      return;
+    }
+    const canProd = db.hasPermission(user, "products:manage");
+    const canOrd = db.hasPermission(user, "orders:manage");
     container.innerHTML = `
       <div class="row space-between" style="margin-bottom:16px;">
         <h1 style="margin:0;">Shop Inventory, Variants & Orders</h1>
         <div class="row">
-          ${db.hasPermission(user, "products:manage") ? `<button class="btn btn-primary" id="add-prod-btn">+ Product</button>` : ""}
-          <button class="btn" id="open-pos-btn">Open POS Terminal</button>
+          ${canProd ? `<button class="btn btn-primary" id="add-prod-btn">+ Product</button>` : ""}
+          ${db.hasPermission(user, "pos:operate") ? `<button class="btn" id="open-pos-btn">Open POS Terminal</button>` : ""}
         </div>
       </div>
       <div class="grid" style="gap:18px;">
@@ -155,7 +161,7 @@ export function renderAdminCommerce(container, user, section, nav) {
           <table>
             <thead><tr><th>Product / Variant</th><th>SKU</th><th>Location</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead>
             <tbody>
-              ${state.products.map((p) => `<tr><td><strong>${esc(p.name)}</strong><div class="small muted">${esc(p.category)} &bull; ${esc(p.variant || "Default")}</div></td><td><code>${esc(p.sku)}</code></td><td class="small">${esc(p.location || "Main")}</td><td>${money(p.price, sym)}</td><td>${p.stock}</td><td class="row"><button class="btn btn-sm edit-prod" data-id="${esc(p.id)}">Edit</button><button class="btn btn-sm btn-danger del-prod" data-id="${esc(p.id)}">&times;</button></td></tr>`).join("")}
+              ${state.products.map((p) => `<tr><td><strong>${esc(p.name)}</strong><div class="small muted">${esc(p.category)} &bull; ${esc(p.variant || "Default")}</div></td><td><code>${esc(p.sku)}</code></td><td class="small">${esc(p.location || "Main")}</td><td>${money(p.price, sym)}</td><td>${p.stock}</td><td class="row">${canProd ? `<button class="btn btn-sm edit-prod" data-id="${esc(p.id)}">Edit</button><button class="btn btn-sm btn-danger del-prod" data-id="${esc(p.id)}">&times;</button>` : `<span class="small muted">Read-only</span>`}</td></tr>`).join("")}
             </tbody>
           </table>
         </div>
@@ -164,7 +170,7 @@ export function renderAdminCommerce(container, user, section, nav) {
           <table>
             <thead><tr><th>Order</th><th>Customer</th><th>Source</th><th>Method</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>
-              ${state.orders.map((o) => `<tr><td>${esc(o.id)}</td><td>${esc(o.customerName)}</td><td><span class="badge">${esc(o.source)}</span></td><td>${esc(o.paymentMethod)}</td><td><strong>${money(o.total, sym)}</strong></td><td><span class="badge ${o.status === "Paid" ? "badge-ok" : "badge-warn"}">${esc(o.status)}</span></td><td>${o.status === "Paid" ? `<button class="btn btn-sm btn-warn refund-ord" data-id="${esc(o.id)}">Refund</button>` : `<span class="muted small">—</span>`}</td></tr>`).join("")}
+              ${state.orders.map((o) => `<tr><td>${esc(o.id)}</td><td>${esc(o.customerName)}</td><td><span class="badge">${esc(o.source)}</span></td><td>${esc(o.paymentMethod)}</td><td><strong>${money(o.total, sym)}</strong></td><td><span class="badge ${o.status === "Paid" ? "badge-ok" : "badge-warn"}">${esc(o.status)}</span></td><td>${canOrd && o.status === "Paid" ? `<button class="btn btn-sm btn-warn refund-ord" data-id="${esc(o.id)}">Refund</button>` : `<span class="muted small">—</span>`}</td></tr>`).join("")}
             </tbody>
           </table>
         </div>
@@ -209,6 +215,10 @@ export function renderAdminCommerce(container, user, section, nav) {
   }
 
   if (section === "cms") {
+    if (!db.hasPermission(user, "cms:manage")) {
+      container.innerHTML = `<div class="card"><h2>Restricted</h2><p class="muted">CMS management requires content management permissions.</p></div>`;
+      return;
+    }
     container.innerHTML = `
       <div class="row space-between" style="margin-bottom:16px;">
         <h1 style="margin:0;">Website Pages & Blog Posts</h1>
@@ -266,6 +276,10 @@ export function renderAdminCommerce(container, user, section, nav) {
   }
 
   if (section === "workouts" || section === "diets" || section === "badges") {
+    if (!db.hasPermission(user, "fitness:manage") && !db.hasPermission(user, "badges:manage")) {
+      container.innerHTML = `<div class="card"><h2>Restricted</h2><p class="muted">Fitness programs and badges require fitness permissions.</p></div>`;
+      return;
+    }
     container.innerHTML = `
       <div class="row space-between" style="margin-bottom:16px;">
         <h1 style="margin:0;">Fitness Programs, Diet Menus & Achievements</h1>
@@ -389,6 +403,10 @@ export function renderAdminCommerce(container, user, section, nav) {
   }
 
   if (section === "questionnaires" || section === "notifications") {
+    if (!db.hasPermission(user, "settings:manage")) {
+      container.innerHTML = `<div class="card"><h2>Restricted</h2><p class="muted">Questionnaires and notifications require settings permissions.</p></div>`;
+      return;
+    }
     container.innerHTML = `
       <div class="row space-between" style="margin-bottom:16px;">
         <h1 style="margin:0;">PAR-Q Questionnaires & Notification Outbox</h1>
@@ -520,6 +538,10 @@ export function renderAdminCommerce(container, user, section, nav) {
   }
 
   if (section === "addons" || section === "settings") {
+    if (!db.hasPermission(user, "settings:manage")) {
+      container.innerHTML = `<div class="card"><h2>Restricted</h2><p class="muted">Settings and addons require admin configuration permissions.</p></div>`;
+      return;
+    }
     const s = state.settings;
     const addonList = [
       ["shop", "Pro Shop & POS", "Product catalog, multi-location inventory, and cashier POS"],

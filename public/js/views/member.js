@@ -607,7 +607,7 @@ export function renderMember(container, user, section, nav) {
             <div class="row space-between"><strong>${esc(p.name)}</strong><span class="badge badge-accent">${p.classCredits < 0 ? "Unlimited" : `${p.classCredits} classes`}</span></div>
             <div class="kpi-value" style="margin:10px 0;">${money(p.price, sym)}<span class="small muted">/mo</span></div>
             <p class="small muted">${esc(p.description)}</p>
-            <button class="btn ${freshUser.planId === p.id && freshUser.subStatus === "active" ? "btn-ok" : "btn-primary"} btn-block choose-plan" data-pid="${esc(p.id)}">
+            <button class="btn ${freshUser.planId === p.id && freshUser.subStatus === "active" ? "btn-ok" : "btn-primary"} btn-block choose-plan" data-pid="${esc(p.id)}" ${freshUser.planId === p.id && freshUser.subStatus === "active" ? "disabled" : ""}>
               ${freshUser.planId === p.id && freshUser.subStatus === "active" ? "Current Active Plan" : `Activate ${esc(p.name)}`}
             </button>
           </div>`).join("")}

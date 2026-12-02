@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "XTREME - gym and fitness management web app",
   "private": true,
+  "engines": {
+    "node": ">=22.5.0"
+  },
   "scripts": {
     "start": "node server.js"
   }

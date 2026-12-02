@@ -626,7 +626,7 @@ export function renderAdmin(container, user, section, nav) {
           <div class="field"><label>Class Type</label><select name="classId">${state.classes.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select></div>
           <div class="field"><label>Instructor</label><select name="instructorId">${coaches.map((c) => `<option value="${esc(c.id)}">${esc(c.firstName)} ${esc(c.lastName)}</option>`).join("")}</select></div>
           <div class="field"><label>Location</label><select name="location">${state.locations.map((l) => `<option>${esc(l.label)}</option>`).join("")}</select></div>
-          <div class="field"><label>Date & Time</label><input class="input" type="datetime-local" name="startAt" required /></div>
+          <div class="field"><label>Date & Time</label><input class="input" type="datetime-local" name="startAt" value="${new Date(Date.now() + 864e5).toISOString().slice(0, 16)}" required /></div>
           <div class="field"><label>Capacity</label><input class="input" type="number" name="capacity" value="18" min="1" required /></div>
           <button type="submit" class="btn btn-primary btn-block">Create Session</button>
         </form>`,
@@ -655,6 +655,10 @@ export function renderAdmin(container, user, section, nav) {
   }
 
   if (section === "instructors") {
+    if (!db.hasPermission(user, "instructors:manage")) {
+      container.innerHTML = `<div class="card"><h2>Restricted</h2><p class="muted">Instructor payroll & compliance requires instructor management permissions.</p></div>`;
+      return;
+    }
     const coaches = state.users.filter((u) => u.role === "instructor" || u.isInstructor);
     container.innerHTML = `
       <h1 style="margin-top:0;">Instructors & Coaching Payroll</h1>

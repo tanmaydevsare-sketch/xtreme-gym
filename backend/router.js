@@ -215,42 +215,46 @@ function createApiRouter() {
         const userId = uid("u");
         const memberCode = genMemberCode();
 
-        sqlite
-          .prepare(`
-            INSERT INTO users (
-              id, role, is_super_admin, is_instructor, is_pt, first_name, last_name, email, password_hash,
-              phone, rag, address_json, status, is_enquiry_lead, plan_id, sub_status, auto_renew,
-              sub_starts_at, sub_ends_at, classes_used, guest_passes_used, usage_reset_at,
-              request_parq, parq_completed, notes_json, member_code, created_at
-            ) VALUES (?, 'member', 0, 0, 0, ?, ?, ?, ?, ?, 'Green', ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, 0, '[]', ?, ?)
-          `)
-          .run(
-            userId,
-            firstName,
-            lastName,
-            email,
-            hashPassword(password),
-            phone,
-            JSON.stringify({ line1: "", city: "", state: "", postalCode: "", country: "United States" }),
-            isFreeActive ? "Active" : "Pending",
-            isFreeActive ? 0 : 1,
-            isFreeActive ? plan.id : null,
-            isFreeActive ? "active" : "none",
-            isFreeActive ? 1 : 0,
-            isFreeActive ? now : null,
-            isFreeActive ? futureEnd : null,
-            isFreeActive ? futureEnd : null,
-            settings?.requireParq ? 1 : 0,
-            memberCode,
-            now
-          );
+        const couponPreview = !isFreeActive && plan && body.couponCode ? previewDiscountSql(plan.price, body.couponCode) : null;
 
-        if (!isFreeActive && plan && body.couponCode) {
-          const calc = previewDiscountSql(plan.price, body.couponCode);
-          if (calc.finalPrice === 0) activateSubscriptionTx(userId, plan.id, "Promo", body.couponCode);
-        }
+        withTx(() => {
+          sqlite
+            .prepare(`
+              INSERT INTO users (
+                id, role, is_super_admin, is_instructor, is_pt, first_name, last_name, email, password_hash,
+                phone, rag, address_json, status, is_enquiry_lead, plan_id, sub_status, auto_renew,
+                sub_starts_at, sub_ends_at, classes_used, guest_passes_used, usage_reset_at,
+                request_parq, parq_completed, notes_json, member_code, created_at
+              ) VALUES (?, 'member', 0, 0, 0, ?, ?, ?, ?, ?, 'Green', ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, 0, '[]', ?, ?)
+            `)
+            .run(
+              userId,
+              firstName,
+              lastName,
+              email,
+              hashPassword(password),
+              phone,
+              JSON.stringify({ line1: "", city: "", state: "", postalCode: "", country: "United States" }),
+              isFreeActive ? "Active" : "Pending",
+              isFreeActive ? 0 : 1,
+              isFreeActive ? plan.id : null,
+              isFreeActive ? "active" : "none",
+              isFreeActive ? 1 : 0,
+              isFreeActive ? now : null,
+              isFreeActive ? futureEnd : null,
+              isFreeActive ? futureEnd : null,
+              settings?.requireParq ? 1 : 0,
+              memberCode,
+              now
+            );
 
-        dispatchNotification("welcome", email, { firstName, memberCode });
+          if (couponPreview && couponPreview.finalPrice === 0) {
+            activateSubscriptionTx(userId, plan.id, "Promo", body.couponCode);
+          }
+
+          dispatchNotification("welcome", email, { firstName, memberCode });
+        });
+
         const token = createSessionToken(userId);
         const createdUser = mapUser(sqlite.prepare("SELECT * FROM users WHERE id = ?").get(userId));
         return res.json(201, { token, user: createdUser, impersonator: null });

@@ -3,10 +3,9 @@ const { DatabaseSync } = require("node:sqlite");
 const fs = require("fs");
 const path = require("path");
 
-const dataDir = path.join(__dirname, "..", "data");
-if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
-
-const dbPath = process.env.XTREME_DB_PATH || path.join(dataDir, "xtreme.sqlite");
+const dbPath = process.env.XTREME_DB_PATH || path.join(__dirname, "..", "data", "xtreme.sqlite");
+const dbDir = path.dirname(dbPath);
+if (!fs.existsSync(dbDir)) fs.mkdirSync(dbDir, { recursive: true });
 const sqlite = new DatabaseSync(dbPath);
 
 sqlite.exec("PRAGMA journal_mode = WAL;");
