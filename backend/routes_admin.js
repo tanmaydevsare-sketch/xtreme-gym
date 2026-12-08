@@ -416,6 +416,9 @@ function upsertUserRecord(mode, targetId, body, authCtx, res) {
 
   const email = (body.email !== undefined ? String(body.email) : existing?.email || "").trim().toLowerCase();
   if (!email) return res.json(400, { error: "Email is required." });
+  const fnCheck = str(body.firstName ?? existing?.first_name).trim();
+  const lnCheck = str(body.lastName ?? existing?.last_name).trim();
+  if (!fnCheck || !lnCheck) return res.json(400, { error: "First name and last name are required." });
 
   const conflict = sqlite.prepare("SELECT id FROM users WHERE LOWER(email) = ? AND id != ?").get(email, targetId || "");
   if (conflict) return res.json(409, { error: "An account with this email already exists." });

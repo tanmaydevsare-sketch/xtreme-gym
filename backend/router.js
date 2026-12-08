@@ -374,7 +374,8 @@ function createApiRouter() {
       if (method === "POST" && urlPath === "/api/member/subscribe") {
         const targetId = resolveTargetUserId(body.userId, "members:edit");
         if (!targetId) return res.json(403, { error: "Forbidden." });
-        const user = activateSubscriptionTx(targetId, body.planId, body.paymentMethod || "Card", body.couponCode || "");
+        if (!body.planId) return res.json(400, { error: "planId is required." });
+        const user = activateSubscriptionTx(targetId, String(body.planId), body.paymentMethod || "Card", body.couponCode || "");
         return res.json(200, { user });
       }
 
@@ -399,7 +400,9 @@ function createApiRouter() {
       if (method === "POST" && urlPath === "/api/bookings") {
         const targetId = resolveTargetUserId(body.userId, "schedules:manage");
         if (!targetId) return res.json(403, { error: "Forbidden." });
-        const { sessionId, addon = "" } = body;
+        const sessionId = String(body.sessionId || "").trim();
+        const addon = String(body.addon || "");
+        if (!sessionId) return res.json(400, { error: "sessionId is required." });
 
         const booking = withTx(() => {
           const u = sqlite.prepare("SELECT * FROM users WHERE id = ?").get(targetId);
@@ -510,7 +513,9 @@ function createApiRouter() {
       }
 
       if (method === "POST" && urlPath === "/api/member/feedback") {
-        const { sessionId, classRating, instructorRating, difficultyRating, comment } = body;
+        const sessionId = String(body.sessionId || "").trim();
+        if (!sessionId) return res.json(400, { error: "sessionId is required." });
+        const { classRating, instructorRating, difficultyRating, comment } = body;
         const sesExists = sqlite.prepare("SELECT id FROM class_sessions WHERE id = ?").get(sessionId);
         if (!sesExists) return res.json(404, { error: "Class session not found." });
         const dup = sqlite.prepare("SELECT id FROM feedbacks WHERE session_id = ? AND user_id = ?").get(sessionId, authCtx.user.id);
@@ -602,7 +607,8 @@ function createApiRouter() {
           let subtotal = 0;
           const lineItems = items.map((it) => {
             const qty = Math.max(1, Math.floor(Number(it.qty) || 1));
-            const prod = sqlite.prepare("SELECT * FROM products WHERE id = ?").get(it.productId);
+            const pid = String(it.productId || "");
+            const prod = pid ? sqlite.prepare("SELECT * FROM products WHERE id = ?").get(pid) : null;
             if (!prod) throw new Error(`Product ${it.name || it.productId} unavailable.`);
             const upd = sqlite.prepare("UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?").run(qty, prod.id, qty);
             if (!upd.changes) throw new Error(`Insufficient stock for ${prod.name}.`);
@@ -649,7 +655,9 @@ function createApiRouter() {
         if (!authCtx.userRow.is_instructor && authCtx.userRow.role !== "instructor" && !hasPermission(authCtx.userRow, "schedules:manage")) {
           return res.json(403, { error: "Instructor permission required." });
         }
-        const { bookingId, attended } = body;
+        const bookingId = String(body.bookingId || "").trim();
+        if (!bookingId) return res.json(400, { error: "bookingId is required." });
+        const attended = Boolean(body.attended);
         const booking = withTx(() => {
           const bk = sqlite.prepare("SELECT * FROM bookings WHERE id = ?").get(bookingId);
           if (!bk) throw new Error("Booking not found.");

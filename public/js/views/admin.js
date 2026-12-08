@@ -45,6 +45,7 @@ export function renderAdmin(container, user, section, nav) {
               <option ${statusFilter === "All" ? "selected" : ""}>All</option>
               <option ${statusFilter === "Active" ? "selected" : ""}>Active</option>
               <option ${statusFilter === "Pending" ? "selected" : ""}>Pending</option>
+              <option ${statusFilter === "Suspended" ? "selected" : ""}>Suspended</option>
             </select>
             ${db.hasPermission(user, "members:create") ? `<button class="btn btn-sm" id="import-csv-btn">Import CSV</button>` : ""}
             <button class="btn btn-sm" id="export-csv-btn">Export CSV</button>
@@ -203,8 +204,7 @@ export function renderAdmin(container, user, section, nav) {
                 <label class="row small"><input type="checkbox" name="requestParq" ${m.requestParq ? "checked" : ""} /> Request PAR-Q Form</label>
               </div>
               <div class="row">
-                <button type="submit" class="btn btn-primary" style="flex:1;">Update Member</button>
-                ${db.hasPermission(user, "members:edit") ? `<button type="button" class="btn btn-danger" id="del-mem-btn">Delete</button>` : ""}
+                ${db.hasPermission(user, "members:edit") ? `<button type="submit" class="btn btn-primary" style="flex:1;">Update Member</button><button type="button" class="btn btn-danger" id="del-mem-btn">Delete</button>` : `<span class="small muted">Profile updates require member edit permission.</span>`}
               </div>
             </form>
             <hr style="border-color:var(--border);margin:14px 0;">
@@ -284,6 +284,10 @@ export function renderAdmin(container, user, section, nav) {
   }
 
   if (section === "checkin") {
+    if (!db.hasPermission(user, "checkins:manage")) {
+      container.innerHTML = `<div class="card"><h2>Restricted</h2><p class="muted">Gate scanner requires check-in management permissions.</p></div>`;
+      return;
+    }
     let lastResult = null;
     const draw = () => {
       const fresh = db.getState();
@@ -713,12 +717,18 @@ export function renderAdmin(container, user, section, nav) {
   }
 
   if (section === "enquiries" || section === "tasks" || section === "announcements") {
+    if (!db.hasPermission(user, "enquiries:manage") && !db.hasPermission(user, "tasks:manage") && !db.hasPermission(user, "announcements:manage")) {
+      container.innerHTML = `<div class="card"><h2>Restricted</h2><p class="muted">Support & tasks require enquiry/task permissions.</p></div>`;
+      return;
+    }
+    const canEnq = db.hasPermission(user, "enquiries:manage");
+    const canTsk = db.hasPermission(user, "tasks:manage");
     container.innerHTML = `
       <h1 style="margin-top:0;">Enquiries, Tasks & Announcements</h1>
       <div class="grid grid-2" style="margin-bottom:18px;">
         <div class="card">
           <div class="card-header"><h3>Support Enquiries (${state.enquiries.length})</h3></div>
-          ${state.enquiries
+          ${canEnq ? state.enquiries
             .map(
               (e) => `
               <div style="padding:12px 0;border-bottom:1px solid var(--border);">
@@ -728,10 +738,10 @@ export function renderAdmin(container, user, section, nav) {
                 <button class="btn btn-sm reply-enq" data-id="${esc(e.id)}">Reply / Resolve</button>
               </div>`
             )
-            .join("")}
+            .join("") : `<p class="small muted">Enquiry handling restricted.</p>`}
         </div>
         <div class="card">
-          <div class="card-header"><h3>Club Tasks (${state.tasks.length})</h3><button class="btn btn-sm btn-primary" id="add-task-btn">+ Task</button></div>
+          <div class="card-header"><h3>Club Tasks (${state.tasks.length})</h3>${canTsk ? `<button class="btn btn-sm btn-primary" id="add-task-btn">+ Task</button>` : ""}</div>
           ${state.tasks
             .map(
               (t) => `

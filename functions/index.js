@@ -28,7 +28,8 @@ exports.api = onRequest({ region: "us-central1", cors: true }, (req, res) => {
   return routeApi(req, res);
 });
 
-exports.scheduledLifecycle = onSchedule("every 60 minutes", () => {
+exports.scheduledLifecycle = onSchedule("every 60 minutes", async () => {
   seedDatabase(false);
-  return runScheduledJobs();
+  const summary = runScheduledJobs();
+  console.log("XTREME scheduled lifecycle summary:", summary);
 });
