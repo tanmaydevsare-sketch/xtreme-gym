@@ -15,6 +15,8 @@ const {
 } = require("./auth");
 const { getPublicBootstrap, getStateForUser, mapCollectionRow, readSettings } = require("./state_reader");
 const { handleAdminRoute, performGateCheckIn } = require("./routes_admin");
+const { handleSaasRoute, getActiveWhiteLabel } = require("./routes_saas");
+const { THEME_PRESETS } = require("./whitelabel");
 
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
@@ -136,17 +138,39 @@ function createApiRouter() {
         return res.json(200, { status: "ok", backend: "sqlite", timestamp: new Date().toISOString() });
       }
       if (method === "GET" && urlPath === "/api/public/bootstrap") {
-        return res.json(200, getPublicBootstrap());
+        const wl = getActiveWhiteLabel(req.url, req.headers);
+        const saasPlans = sqlite.prepare("SELECT id, name, price, interval, max_members, max_locations, white_label_enabled, custom_domain_enabled, active, features_json, description FROM saas_plans WHERE active = 1 ORDER BY price ASC").all().map((r) => ({
+          id: r.id, name: r.name, price: Number(r.price), interval: r.interval,
+          maxMembers: Number(r.max_members), maxLocations: Number(r.max_locations),
+          whiteLabelEnabled: Boolean(r.white_label_enabled), customDomainEnabled: Boolean(r.custom_domain_enabled),
+          active: Boolean(r.active), features: JSON.parse(r.features_json || "[]"), description: r.description || "",
+        }));
+        return res.json(200, {
+          ...getPublicBootstrap(),
+          whiteLabel: wl.whiteLabel,
+          tenant: wl.tenant,
+          installed: wl.installed,
+          presets: Object.values(THEME_PRESETS),
+          saasPlans,
+        });
       }
       if (method === "GET" && urlPath === "/api/session") {
         const ctx = resolveAuth(req);
-        if (!ctx) return res.json(200, { authenticated: false, state: getPublicBootstrap() });
+        const wl = getActiveWhiteLabel(req.url, req.headers);
+        if (!ctx) return res.json(200, { authenticated: false, state: { ...getPublicBootstrap(), whiteLabel: wl.whiteLabel, tenant: wl.tenant, installed: wl.installed, presets: Object.values(THEME_PRESETS) } });
         return res.json(200, {
           authenticated: true,
           user: ctx.user,
           impersonator: ctx.impersonator,
-          state: getStateForUser(ctx),
+          state: { ...getStateForUser(ctx), whiteLabel: wl.whiteLabel, tenant: wl.tenant, installed: wl.installed, presets: Object.values(THEME_PRESETS) },
         });
+      }
+
+      // Public White-Label, Installer & Tenant Registration routes
+      if (urlPath === "/api/whitelabel" || urlPath.startsWith("/api/install/") || urlPath === "/api/tenants/register") {
+        const maybeAuth = resolveAuth(req);
+        const handled = handleSaasRoute(req, res, method, urlPath, body, maybeAuth);
+        if (handled !== null) return;
       }
       if (method === "POST" && urlPath === "/api/public/enquiry") {
         const senderName = String(body.senderName || "").trim();
@@ -355,10 +379,11 @@ function createApiRouter() {
 
       // 4. Scoped State Synchronization
       if (method === "GET" && urlPath === "/api/state") {
+        const wl = getActiveWhiteLabel(req.url, req.headers);
         return res.json(200, {
           user: authCtx.user,
           impersonator: authCtx.impersonator,
-          state: getStateForUser(authCtx),
+          state: { ...getStateForUser(authCtx), whiteLabel: wl.whiteLabel, tenant: wl.tenant, installed: wl.installed, presets: Object.values(THEME_PRESETS) },
         });
       }
 
@@ -701,7 +726,11 @@ function createApiRouter() {
         return res.json(200, { session: mapCollectionRow("class_sessions", sqlite.prepare("SELECT * FROM class_sessions WHERE id = ?").get(sesId)) });
       }
 
-      // 8. Admin / Staff / RBAC Routes
+      // 8. Admin / Staff / RBAC & SaaS Owner Routes
+      if (urlPath.startsWith("/api/saas/")) {
+        const handledSaas = handleSaasRoute(req, res, method, urlPath, body, authCtx);
+        if (handledSaas !== null) return;
+      }
       if (urlPath.startsWith("/api/admin/")) {
         const handled = handleAdminRoute(req, res, method, urlPath, body, authCtx, createSessionToken);
         if (handled !== null) return;

@@ -7,6 +7,9 @@
     "node": ">=22.5.0"
   },
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "rebrand": "node scripts/rebrand.js",
+    "package": "node scripts/package-template.js",
+    "seed:reset": "node -e \"require('./backend/seed').seedDatabase(true); console.log('Database re-seeded');\""
   }
 }

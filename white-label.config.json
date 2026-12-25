@@ -1,0 +1,29 @@
+{
+  "brandName": "XTREME",
+  "shortMark": "X",
+  "logoUrl": "",
+  "tagline": "High-Performance Gym & Fitness Management",
+  "heroBadge": "WHITE-LABEL GYM SAAS PLATFORM",
+  "heroTitle": "Train Harder. Track Every Class. Own Your Fitness.",
+  "heroSubtitle": "Member portal, live class booking, workout & diet plans, digital QR/RFID gate pass, and pro-shop POS in one deployable white-label platform.",
+  "supportEmail": "hello@xtreme-gym.local",
+  "appDomain": "localhost:5000",
+  "copyrightText": "All rights reserved.",
+  "hidePoweredBy": false,
+  "poweredByText": "Powered by XTREME SaaS Template",
+  "preset": "ember",
+  "theme": {
+    "mode": "dark",
+    "bg": "#0b0f17",
+    "surface": "#121826",
+    "surface2": "#182132",
+    "border": "#243047",
+    "text": "#f1f5f9",
+    "muted": "#94a3b8",
+    "accent": "#f97316",
+    "accentHover": "#ea580c",
+    "radius": "12px",
+    "font": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+    "customCss": ""
+  }
+}

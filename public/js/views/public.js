@@ -1,25 +1,28 @@
 import { db } from "../store.js";
 import { esc, money, fmtDate, fmtDateTime, toast, openModal } from "../utils.js";
+import { renderBrandMark } from "../theme.js";
 
 function renderNav(settings, currentUser, pages = []) {
+  const wl = db.getWhiteLabel();
   return `
     <header class="pub-nav">
       <a class="brand" href="/" data-link="/">
-        <span class="brand-mark">X</span>
-        <span>${esc(settings.gymName)}</span>
+        ${renderBrandMark(wl)}
+        <span>${esc(wl.brandName || settings.gymName)}</span>
       </a>
       <nav class="pub-links">
         <a href="/" data-link="/">Home</a>
         <a href="/#plans">Memberships</a>
         <a href="/#schedule">Timetable</a>
+        <a href="/#saas-plans">White-Label SaaS</a>
         <a href="/blogs" data-link="/blogs">Blog</a>
-        ${pages.slice(0, 2).map((p) => `<a href="/pages/${esc(p.slug)}" data-link="/pages/${esc(p.slug)}">${esc(p.title)}</a>`).join("")}
-        <a href="/#contact">Contact</a>
+        ${pages.slice(0, 1).map((p) => `<a href="/pages/${esc(p.slug)}" data-link="/pages/${esc(p.slug)}">${esc(p.title)}</a>`).join("")}
+        <a href="/install" data-link="/install">Setup Wizard</a>
         ${
           currentUser
             ? `<a class="btn btn-primary btn-sm" href="/portal" data-link="/portal">Open ${esc(currentUser.firstName)}'s Portal</a>`
             : `<a class="btn btn-sm" href="/login" data-link="/login">Sign In</a>
-               <a class="btn btn-primary btn-sm" href="/signup" data-link="/signup">Join XTREME</a>`
+               <a class="btn btn-primary btn-sm" href="/signup" data-link="/signup">Join Now</a>`
         }
       </nav>
     </header>
@@ -28,23 +31,26 @@ function renderNav(settings, currentUser, pages = []) {
 
 export function renderPublicHome(root, nav) {
   const state = db.getState();
+  const wl = db.getWhiteLabel();
   const user = db.currentUser();
   const upcoming = state.sessions
     .filter((s) => new Date(s.startAt) > new Date())
     .sort((a, b) => new Date(a.startAt) - new Date(b.startAt))
     .slice(0, 6);
+  const saasPlans = state.saasPlans || [];
 
   root.innerHTML = `
     ${renderNav(state.settings, user, state.pages)}
     <main class="container">
       <section class="hero">
         <div>
-          <span class="badge badge-accent">XTREME PERFORMANCE CLUB</span>
-          <h1>Train Harder. Track Every Class. Own Your Fitness.</h1>
-          <p>${esc(state.settings.tagline)} — Member portal, live class booking, workout & diet plans, digital QR/RFID gate pass, and pro-shop POS in one platform.</p>
+          <span class="badge badge-accent">${esc(wl.heroBadge || `${wl.brandName} PERFORMANCE CLUB`)}</span>
+          <h1>${esc(wl.heroTitle || "Train Harder. Track Every Class. Own Your Fitness.")}</h1>
+          <p>${esc(wl.heroSubtitle || state.settings.tagline)}</p>
           <div class="row">
             <a class="btn btn-primary" href="/signup" data-link="/signup">Start Membership</a>
             <a class="btn" href="/login" data-link="/login">Portal Login (All Roles)</a>
+            <button type="button" class="btn" id="launch-tenant-btn">Launch Your Own Gym Brand</button>
           </div>
           <p class="small muted" style="margin-top:14px;">Hours: ${esc(state.settings.openingHours)} &bull; ${esc(state.settings.address)}</p>
         </div>
@@ -137,9 +143,32 @@ export function renderPublicHome(root, nav) {
         </div>
       </section>
 
+      ${saasPlans.length ? `
+      <section id="saas-plans" style="margin-top:34px;">
+        <div class="row space-between" style="margin-bottom:14px;">
+          <div>
+            <h2 style="margin:0;">White-Label Gym SaaS Plans</h2>
+            <p class="small muted" style="margin:2px 0 0;">Launch your own branded gym & fitness portal with custom theme, domain & zero platform branding</p>
+          </div>
+          <a class="btn btn-sm" href="/install" data-link="/install">Try Setup Wizard</a>
+        </div>
+        <div class="grid grid-3">
+          ${saasPlans.map((sp) => `
+            <div class="card">
+              <div class="row space-between"><strong>${esc(sp.name)}</strong><span class="badge ${sp.whiteLabelEnabled ? "badge-accent" : ""}">${sp.whiteLabelEnabled ? "White-Label" : "Standard"}</span></div>
+              <div class="kpi-value" style="margin:10px 0;">${money(sp.price, state.settings.currencySymbol)}<span class="small muted">/${esc(sp.interval)}</span></div>
+              <p class="small muted">${esc(sp.description)}</p>
+              <ul class="small muted" style="padding-left:18px;margin:0 0 14px;">
+                ${(sp.features || []).map((f) => `<li>${esc(f)}</li>`).join("")}
+              </ul>
+              <button type="button" class="btn btn-primary btn-block pick-saas-plan" data-spid="${esc(sp.id)}">Launch with ${esc(sp.name)}</button>
+            </div>`).join("")}
+        </div>
+      </section>` : ""}
+
       <section id="contact" style="margin-top:34px;">
         <div class="card">
-          <div class="card-header"><h2>Send an Enquiry</h2><span class="muted small">${esc(state.settings.email)} &bull; ${esc(state.settings.phone)}</span></div>
+          <div class="card-header"><h2>Send an Enquiry</h2><span class="muted small">${esc(wl.supportEmail || state.settings.email)} &bull; ${esc(state.settings.phone)}</span></div>
           <form id="public-enquiry-form" class="grid grid-2">
             <div>
               <div class="field"><label>Your Name</label><input class="input" name="name" required placeholder="Alex Morgan" /></div>
@@ -153,8 +182,61 @@ export function renderPublicHome(root, nav) {
           </form>
         </div>
       </section>
+
+      <footer class="pub-footer small muted">
+        <span>&copy; ${new Date().getFullYear()} ${esc(wl.brandName)}. ${esc(wl.copyrightText || "All rights reserved.")}</span>
+        <span>${wl.hidePoweredBy ? "" : esc(wl.poweredByText || "")}</span>
+      </footer>
     </main>
   `;
+
+  const openTenantModal = (defaultPlanId = "sp_growth") => {
+    const presets = state.presets || [];
+    openModal(
+      "Launch Your White-Label Gym Brand",
+      `<form id="tenant-reg-form">
+        <div class="grid grid-2">
+          <div class="field"><label>Your Gym Name</label><input class="input" name="gymName" required placeholder="Ironhouse Athletics" /></div>
+          <div class="field"><label>Workspace Slug</label><input class="input" name="slug" required placeholder="ironhouse" /></div>
+        </div>
+        <div class="grid grid-2">
+          <div class="field"><label>Owner Name</label><input class="input" name="ownerName" required /></div>
+          <div class="field"><label>Owner Email</label><input class="input" type="email" name="ownerEmail" required /></div>
+        </div>
+        <div class="grid grid-2">
+          <div class="field"><label>SaaS Tier</label><select name="saasPlanId">${saasPlans.map((p) => `<option value="${esc(p.id)}" ${p.id === defaultPlanId ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div>
+          <div class="field"><label>Theme Preset</label><select name="preset">${presets.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select></div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Provision My Branded Gym</button>
+      </form>`,
+      ({ close }) => {
+        document.getElementById("tenant-reg-form")?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          try {
+            const res = await db.registerTenant({
+              gymName: fd.get("gymName"),
+              slug: fd.get("slug"),
+              ownerName: fd.get("ownerName"),
+              ownerEmail: fd.get("ownerEmail"),
+              saasPlanId: fd.get("saasPlanId"),
+              preset: fd.get("preset"),
+            });
+            close();
+            toast(`Workspace '${res.tenant.slug}' provisioned! Opening preview...`);
+            window.location.href = res.previewUrl;
+          } catch (err) {
+            toast(err.message, "error");
+          }
+        });
+      }
+    );
+  };
+
+  document.getElementById("launch-tenant-btn")?.addEventListener("click", () => openTenantModal("sp_growth"));
+  root.querySelectorAll(".pick-saas-plan").forEach((b) =>
+    b.addEventListener("click", () => openTenantModal(b.dataset.spid))
+  );
 
   document.getElementById("public-enquiry-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();

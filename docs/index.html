@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>White-Label Gym SaaS — Documentation</title>
+  <style>
+    body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0b0f17; color: #f1f5f9; line-height: 1.6; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 36px 20px; }
+    h1 { margin-top: 0; font-size: 2rem; }
+    h2 { border-bottom: 1px solid #243047; padding-bottom: 8px; margin-top: 32px; color: #fdba74; }
+    .card { background: #121826; border: 1px solid #243047; border-radius: 12px; padding: 18px 20px; margin: 16px 0; }
+    pre { background: #090d16; border: 1px solid #243047; border-radius: 8px; padding: 12px; overflow-x: auto; color: #93c5fd; }
+    code { color: #fde68a; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #243047; }
+    th { color: #94a3b8; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>White-Label Gym SaaS Template — Buyer Documentation</h1>
+    <p>Complete installation, white-label rebranding, multi-tenant SaaS, and cloud deployment guide.</p>
+
+    <h2>1. Quick Start (Local / VPS)</h2>
+    <div class="card">
+      <p>Requires <strong>Node.js 22.5+</strong> (built-in <code>node:sqlite</code> — zero external npm packages needed).</p>
+      <pre>cd app
+cp .env.example .env
+npm start</pre>
+      <p>Open <code>http://localhost:5000</code> in your browser, or go directly to <code>http://localhost:5000/install</code> to run the interactive Web Setup Wizard.</p>
+    </div>
+
+    <h2>2. White-Label Rebranding (UI or CLI)</h2>
+    <div class="card">
+      <p><strong>Option A — Live Theme Studio (UI):</strong> Sign in as Super Admin, click <strong>White-Label &amp; SaaS</strong> (<code>/saas</code>), choose a preset (Ember Dark, Obsidian Gold, Emerald Pulse, Cobalt SaaS, or Arctic Light), pick your colors, upload/link your logo, toggle <em>Hide Powered By</em>, and click <strong>Save &amp; Publish</strong>.</p>
+      <p><strong>Option B — CLI One-Command Rebrand:</strong></p>
+      <pre>npm run rebrand -- --name="Apex Club" --mark="AC" --preset="emerald" --primary="#10b981" --domain="app.apexclub.com" --hide-powered-by=true</pre>
+      <p><strong>Option C — Direct Config File:</strong> Edit <code>white-label.config.json</code> before starting the server.</p>
+    </div>
+
+    <h2>3. Deployment Options</h2>
+    <div class="card">
+      <table>
+        <tr><th>Target</th><th>Command / File</th></tr>
+        <tr><td>Docker / Docker Compose</td><td><code>docker compose up -d --build</code> (<code>Dockerfile</code>, <code>docker-compose.yml</code>)</td></tr>
+        <tr><td>Render.com</td><td>Connect repo using included <code>render.yaml</code> blueprint</td></tr>
+        <tr><td>Firebase Hosting + Functions</td><td>Edit <code>.firebaserc</code> &amp; run <code>npm run predeploy --prefix functions &amp;&amp; firebase deploy</code></td></tr>
+        <tr><td>Build CodeCanyon Zip</td><td><code>npm run package</code> (outputs <code>dist/xtreme-whitelabel-saas-codecanyon.zip</code>)</td></tr>
+      </table>
+    </div>
+
+    <h2>4. Default Demo Accounts (Password: <code>xtreme123</code>)</h2>
+    <div class="card">
+      <table>
+        <tr><th>Role</th><th>Email</th><th>Portal Route</th></tr>
+        <tr><td>Super Admin / SaaS Owner</td><td><code>admin@xtreme.local</code></td><td><code>/admin</code> &amp; <code>/saas</code></td></tr>
+        <tr><td>Sales &amp; Front Desk</td><td><code>staff@xtreme.local</code></td><td><code>/admin</code></td></tr>
+        <tr><td>POS Cashier</td><td><code>pos@xtreme.local</code></td><td><code>/pos</code></td></tr>
+        <tr><td>Instructor / Coach</td><td><code>coach@xtreme.local</code></td><td><code>/instructor</code></td></tr>
+        <tr><td>Active Member (Pro)</td><td><code>member@xtreme.local</code></td><td><code>/member</code></td></tr>
+        <tr><td>Pending Member</td><td><code>pending@xtreme.local</code></td><td><code>/member</code></td></tr>
+      </table>
+    </div>
+  </div>
+</body>
+</html>

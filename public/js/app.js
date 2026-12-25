@@ -1,10 +1,13 @@
 import { db, ROLE_META } from "./store.js";
 import { esc, toast } from "./utils.js";
+import { applyWhiteLabelTheme, renderBrandMark } from "./theme.js";
 import { renderPublicHome, renderPublicBlogs, renderPublicPage, renderLogin, renderSignup } from "./views/public.js";
 import { renderAdmin } from "./views/admin.js";
 import { renderPos } from "./views/pos.js";
 import { renderInstructor } from "./views/instructor.js";
 import { renderMember } from "./views/member.js";
+import { renderSaas } from "./views/saas.js";
+import { renderInstallWizard } from "./views/install.js";
 
 const rootEl = document.getElementById("app");
 
@@ -62,6 +65,7 @@ function getMenusForUser(user) {
     { label: "PAR-Q & Notifications", path: "/admin/questionnaires", section: "questionnaires", perm: "settings:manage" },
     { label: "Reports", path: "/admin/reports", section: "reports", perm: "reports:view" },
     { label: "Staff & RBAC", path: "/admin/staff", section: "staff", perm: "staff:manage" },
+    { label: "White-Label & SaaS", path: "/saas", section: "saas", perm: "settings:manage" },
     { label: "Settings & Addons", path: "/admin/settings", section: "settings", perm: "settings:manage" },
   ];
   return items.filter((item) => db.hasPermission(user, item.perm) && (!item.addon || db.hasAddon(item.addon)));
@@ -69,6 +73,7 @@ function getMenusForUser(user) {
 
 function renderShell(user, menus, activeSection, renderBody) {
   const settings = db.getSettings();
+  const wl = db.getWhiteLabel();
   const roleLabel = ROLE_META[user.role]?.label || user.role;
   const imp = db.impersonator();
 
@@ -76,8 +81,8 @@ function renderShell(user, menus, activeSection, renderBody) {
     <div class="shell">
       <aside class="sidebar" id="app-sidebar">
         <a class="brand" href="/" data-link="/">
-          <span class="brand-mark">X</span>
-          <span>${esc(settings.gymName)}</span>
+          ${renderBrandMark(wl)}
+          <span>${esc(wl.brandName || settings.gymName)}</span>
         </a>
         <div class="small muted" style="padding:0 4px;">
           <span class="badge badge-accent">${esc(roleLabel)}</span>
@@ -148,11 +153,13 @@ function renderShell(user, menus, activeSection, renderBody) {
 }
 
 function render() {
+  applyWhiteLabelTheme(db.getWhiteLabel());
   const url = new URL(window.location.href);
   const path = url.pathname;
   const query = url.searchParams;
   const user = db.currentUser();
 
+  if (path === "/install") return renderInstallWizard(rootEl, navigate);
   if (path === "/" || path === "/home") return renderPublicHome(rootEl, navigate);
   if (path === "/blogs") return renderPublicBlogs(rootEl, null);
   if (path.startsWith("/blogs/")) return renderPublicBlogs(rootEl, path.slice("/blogs/".length));
@@ -164,6 +171,10 @@ function render() {
   if (path === "/portal") return navigate(ROLE_META[user.role]?.portal || "/member");
 
   const menus = getMenusForUser(user);
+
+  if (path.startsWith("/saas")) {
+    return renderShell(user, menus, "saas", (c) => renderSaas(c, user, navigate));
+  }
 
   if (path.startsWith("/pos")) {
     if (!db.hasPermission(user, "pos:operate")) {

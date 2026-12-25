@@ -441,6 +441,41 @@ function initSchema() {
     CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings(user_id);
     CREATE INDEX IF NOT EXISTS idx_checkins_user ON checkins(user_id);
     CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
+
+    CREATE TABLE IF NOT EXISTS saas_config (
+      id TEXT PRIMARY KEY,
+      installed INTEGER DEFAULT 1,
+      whitelabel_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS saas_plans (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      price REAL NOT NULL,
+      interval TEXT DEFAULT 'month',
+      max_members INTEGER DEFAULT 250,
+      max_locations INTEGER DEFAULT 1,
+      white_label_enabled INTEGER DEFAULT 0,
+      custom_domain_enabled INTEGER DEFAULT 0,
+      active INTEGER DEFAULT 1,
+      features_json TEXT NOT NULL,
+      description TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS tenants (
+      id TEXT PRIMARY KEY,
+      slug TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      owner_name TEXT,
+      owner_email TEXT NOT NULL,
+      saas_plan_id TEXT,
+      status TEXT DEFAULT 'Active',
+      custom_domain TEXT,
+      whitelabel_json TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
   `);
 }
 

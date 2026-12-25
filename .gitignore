@@ -6,4 +6,5 @@ functions/node_modules/
 functions/backend/
 .firebase/
 .env
+dist/
 *.log

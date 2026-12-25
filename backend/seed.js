@@ -1,6 +1,7 @@
 // Idempotent SQLite initial seed & demo reset
 const { sqlite, withTx } = require("./db");
 const { hashPassword } = require("./auth");
+const { seedSaasDefaults } = require("./routes_saas");
 
 function offsetDate(days, hour, minute = 0) {
   const d = new Date();
@@ -12,7 +13,10 @@ function offsetDate(days, hour, minute = 0) {
 function seedDatabase(forceReset = false) {
   if (!forceReset) {
     const existing = sqlite.prepare("SELECT COUNT(*) AS cnt FROM users").get();
-    if (existing.cnt > 0) return false;
+    if (existing.cnt > 0) {
+      seedSaasDefaults(false);
+      return false;
+    }
   }
 
   return withTx(() => {
@@ -305,6 +309,7 @@ function seedDatabase(forceReset = false) {
     insTsk.run("tsk_1", "Inspect Studio A spin bikes", "u_staff", "Pending", "High", offsetDate(2, 12), offsetDate(-1, 9));
     insTsk.run("tsk_2", "Follow up with Leo Prospect", "u_staff", "Open", "Medium", offsetDate(1, 16), offsetDate(0, 9));
 
+    seedSaasDefaults(forceReset);
     return true;
   });
 }

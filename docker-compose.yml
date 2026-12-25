@@ -1,0 +1,17 @@
+services:
+  gym-saas:
+    build: .
+    container_name: white-label-gym-saas
+    ports:
+      - "${PORT:-5000}:5000"
+    environment:
+      - PORT=5000
+      - XTREME_TOKEN_SECRET=${XTREME_TOKEN_SECRET:-change-me-in-production}
+      - XTREME_DB_PATH=/app/data/xtreme.sqlite
+      - INSTALLER_LOCK=${INSTALLER_LOCK:-false}
+    volumes:
+      - gym_saas_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  gym_saas_data:

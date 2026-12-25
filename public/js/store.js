@@ -92,6 +92,10 @@ const EMPTY_STATE = {
   enquiries: [],
   tasks: [],
   auditLogs: [],
+  whiteLabel: null,
+  tenant: null,
+  presets: [],
+  saasPlans: [],
 };
 
 const _cache = {
@@ -110,6 +114,14 @@ function setToken(tok) {
   else localStorage.removeItem(TOKEN_KEY);
 }
 
+function getTenantSlug() {
+  try {
+    return new URLSearchParams(window.location.search).get("tenant") || "";
+  } catch {
+    return "";
+  }
+}
+
 async function apiFetch(path, options = {}) {
   const headers = { ...(options.headers || {}) };
   if (options.body !== undefined && !headers["Content-Type"]) {
@@ -118,6 +130,10 @@ async function apiFetch(path, options = {}) {
   const tok = getToken();
   if (tok && !headers["Authorization"]) {
     headers["Authorization"] = `Bearer ${tok}`;
+  }
+  const slug = getTenantSlug();
+  if (slug && !headers["X-Tenant-Slug"]) {
+    headers["X-Tenant-Slug"] = slug;
   }
   const res = await fetch(path, { ...options, headers });
   const data = await res.json().catch(() => ({}));
@@ -566,5 +582,62 @@ export const db = {
     });
     await this.sync();
     return res.enquiry;
+  },
+
+  // White-Label Theme Studio, Multi-Tenant SaaS & Web Setup Wizard
+  getWhiteLabel() {
+    return _cache.state.whiteLabel || { brandName: _cache.state.settings?.gymName || "XTREME", shortMark: "X", theme: {} };
+  },
+  async runInstaller(payload) {
+    const res = await apiFetch("/api/install/run", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    if (res.token) setToken(res.token);
+    _cache.state.whiteLabel = res.whiteLabel;
+    await this.sync();
+    return res;
+  },
+  async registerTenant(payload) {
+    return apiFetch("/api/tenants/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  async fetchSaasOverview() {
+    return apiFetch("/api/saas/overview");
+  },
+  async saveWhiteLabel(payload) {
+    const res = await apiFetch("/api/saas/whitelabel", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    _cache.state.whiteLabel = res.whiteLabel;
+    await this.sync();
+    return res;
+  },
+  async resetWhiteLabel(preset) {
+    const res = await apiFetch("/api/saas/whitelabel/reset", {
+      method: "POST",
+      body: JSON.stringify({ preset }),
+    });
+    _cache.state.whiteLabel = res.whiteLabel;
+    await this.sync();
+    return res;
+  },
+  async createTenant(payload) {
+    return apiFetch("/api/saas/tenants", { method: "POST", body: JSON.stringify(payload) });
+  },
+  async updateTenant(id, payload) {
+    return apiFetch(`/api/saas/tenants/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(payload) });
+  },
+  async deleteTenant(id) {
+    return apiFetch(`/api/saas/tenants/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+  async createSaasPlan(payload) {
+    return apiFetch("/api/saas/plans", { method: "POST", body: JSON.stringify(payload) });
+  },
+  async deleteSaasPlan(id) {
+    return apiFetch(`/api/saas/plans/${encodeURIComponent(id)}`, { method: "DELETE" });
   },
 };
